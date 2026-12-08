@@ -1,9 +1,16 @@
 
+import os
 import json
 import requests
 
-OLLAMA_API_URL = "http://localhost:11434/api/generate"
-MODEL_NAME = "qwen2.5:3b"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+GEMINI_API_URL = (
+    f"https://generativelanguage.googleapis.com/v1beta/"
+    f"models/{GEMINI_MODEL}:generateContent"
+)
 
 
 def generate_ai_questions(
@@ -14,16 +21,33 @@ def generate_ai_questions(
 ) -> dict:
 
     if not target_role or not topic or not difficulty:
-        raise ValueError("Target role, topic and difficulty are required.")
+        raise ValueError(
+            "Target role, topic and difficulty are required."
+        )
 
-    if number_of_questions < 1:
-        raise ValueError("Number of questions must be at least 1.")
+    if not 1 <= number_of_questions <= 10:
+        raise ValueError(
+            "Number of questions must be between 1 and 10."
+        )
+
+    if not GEMINI_API_KEY:
+        raise RuntimeError(
+            "GEMINI_API_KEY is not configured."
+        )
 
     prompt = f"""
-Generate exactly {number_of_questions} {difficulty} level interview
-questions for the role of {target_role} on the topic {topic}.
+You are an expert technical interviewer.
+
+Generate exactly {number_of_questions} {difficulty} level
+interview questions for the role of {target_role}
+on the topic {topic}.
+
+For every question, provide:
+1. A clear interview question.
+2. A technically correct and detailed ideal answer.
 
 Return ONLY valid JSON in this format:
+
 {{
     "questions": [
         {{
@@ -33,72 +57,114 @@ Return ONLY valid JSON in this format:
     ]
 }}
 
-Do not include markdown or any text outside JSON.
+Do not include markdown or text outside JSON.
 """
 
     payload = {
-        "model": MODEL_NAME,
-        "prompt": prompt,
-        "stream": False,
-        "format": "json"
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "text": prompt
+                    }
+                ]
+            }
+        ],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.7
+        }
+    }
+
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_API_KEY
     }
 
     try:
+
         response = requests.post(
-            OLLAMA_API_URL,
+            GEMINI_API_URL,
+            headers=headers,
             json=payload,
-            timeout=180
+            timeout=60
         )
+
         response.raise_for_status()
 
         result = response.json()
-        generated_data = json.loads(result["response"])
+
+        candidates = result.get("candidates", [])
+
+        if not candidates:
+            raise RuntimeError(
+                "Gemini did not return any generated content."
+            )
+
+        parts = candidates[0].get(
+            "content", {}
+        ).get("parts", [])
+
+        if not parts or not parts[0].get("text"):
+            raise RuntimeError(
+                "Gemini returned an empty response."
+            )
+
+        generated_text = parts[0]["text"]
+
+        generated_data = json.loads(generated_text)
 
         questions = generated_data.get("questions")
 
         if not isinstance(questions, list):
-            raise RuntimeError("Invalid question format returned by Ollama.")
+            raise RuntimeError(
+                "Invalid question format received from Gemini."
+            )
 
         if len(questions) != number_of_questions:
             raise RuntimeError(
-                f"Ollama returned {len(questions)} questions instead of "
-                f"{number_of_questions}."
+                "Gemini returned an unexpected number of questions."
             )
 
-        for question in questions:
-            if not isinstance(question, dict):
-                raise RuntimeError("Invalid question object returned by Ollama.")
+        for item in questions:
 
-            if not isinstance(question.get("question"), str):
-                raise RuntimeError("Question text is missing or invalid.")
+            if not isinstance(item, dict):
+                raise RuntimeError(
+                    "Invalid question object received."
+                )
 
-            if not isinstance(question.get("ideal_answer"), str):
-                raise RuntimeError("Ideal answer is missing or invalid.")
+            question = item.get("question")
+            ideal_answer = item.get("ideal_answer")
+
+            if not isinstance(question, str) or not question.strip():
+                raise RuntimeError(
+                    "Question is missing or invalid."
+                )
+
+            if not isinstance(ideal_answer, str) or not ideal_answer.strip():
+                raise RuntimeError(
+                    "Ideal answer is missing or invalid."
+                )
 
         return {
             "target_role": target_role,
             "topic": topic,
             "difficulty": difficulty,
-            "total_questions": len(questions),
             "questions": questions
         }
 
-    except requests.exceptions.ConnectionError as exc:
-        raise RuntimeError(
-            "Cannot connect to Ollama. Make sure Ollama is running."
-        ) from exc
-
-    except requests.exceptions.Timeout as exc:
-        raise RuntimeError("Ollama request timed out. Try again.") from exc
-
     except requests.exceptions.HTTPError as exc:
-        details = exc.response.text if exc.response is not None else str(exc)
-        raise RuntimeError(f"Ollama API error: {details}") from exc
-
-    except (KeyError, json.JSONDecodeError) as exc:
         raise RuntimeError(
-            "Ollama returned an invalid JSON response."
+            f"Gemini API HTTP error: {exc.response.status_code} - "
+            f"{exc.response.text[:500]}"
         ) from exc
 
     except requests.exceptions.RequestException as exc:
-        raise RuntimeError(f"Ollama request failed: {exc}") from exc
+        raise RuntimeError(
+            f"Gemini API request failed: {exc}"
+        ) from exc
+
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(
+            "Gemini returned invalid JSON."
+        ) from exc

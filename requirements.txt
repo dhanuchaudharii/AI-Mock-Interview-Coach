@@ -1,14 +1,21 @@
+
+# Backend
 fastapi
 uvicorn[standard]
-streamlit
+pydantic
 pydantic-settings
 python-dotenv
 httpx
-sqlalchemy
 requests
+sqlalchemy
+python-multipart
+
+# Frontend
+streamlit
+
+# Resume Processing
 PyMuPDF
-pymupdf
-python-multipart 
+
 # Data Analysis
 numpy
 pandas
@@ -17,3 +24,13 @@ seaborn
 
 # Machine Learning
 scikit-learn
+sentence-transformers
+
+# AI Integration
+google-generativeai
+
+# Voice Processing
+faster-whisper
+
+# PDF Reports
+reportlab

@@ -42,10 +42,9 @@ reports/
 # Operating system
 .DS_Store
 Thumbs.db
+
 # Application data
 data/
-*.db
-*.sqlite
-*.sqlite3
+
 # Downloaded AI models
 models/faster-whisper-base/
