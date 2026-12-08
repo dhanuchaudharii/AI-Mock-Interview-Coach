@@ -2,8 +2,11 @@
 import os
 import tempfile
 from pathlib import Path
-from faster_whisper import WhisperModel
 
+_model = None
+
+# Voice is enabled by default for local development.
+ENABLE_VOICE = os.getenv("ENABLE_VOICE", "true").lower() == "true"
 
 # Local model directory
 BASE_DIR = Path(__file__).resolve().parents[3]
@@ -14,12 +17,15 @@ MODEL_PATH = (
     / "faster-whisper-base"
 )
 
-_model = None
-
 
 def get_whisper_model():
 
     global _model
+
+    if not ENABLE_VOICE:
+        raise RuntimeError(
+            "Voice transcription is disabled on this deployment."
+        )
 
     if _model is None:
 
@@ -27,6 +33,9 @@ def get_whisper_model():
             raise FileNotFoundError(
                 f"Whisper model not found: {MODEL_PATH / 'model.bin'}"
             )
+
+        # Import only when voice transcription is requested.
+        from faster_whisper import WhisperModel
 
         _model = WhisperModel(
             str(MODEL_PATH),

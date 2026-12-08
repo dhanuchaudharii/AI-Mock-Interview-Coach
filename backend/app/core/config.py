@@ -16,9 +16,6 @@ DATABASE_URL = os.getenv(
 )
 
 FRONTEND_URL = os.getenv(
-    "FRONTEND_URL", "http://localhost:8501"
-)
-
-OLLAMA_URL = os.getenv(
-    "OLLAMA_URL", "http://localhost:11434"
+    "FRONTEND_URL",
+    "http://localhost:8501"
 )

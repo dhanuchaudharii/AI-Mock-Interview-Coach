@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 import requests
 import pandas as pd
@@ -15,7 +16,19 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-API_URL = "http://127.0.0.1:8000"
+# ==========================================================
+# BACKEND API CONFIGURATION
+# ==========================================================
+
+try:
+    API_URL = st.secrets["API_URL"]
+except Exception:
+    API_URL = os.getenv(
+        "API_URL",
+        "http://127.0.0.1:8000"
+    )
+
+API_URL = API_URL.rstrip("/")
 
 # ==========================================================
 # CUSTOM CSS

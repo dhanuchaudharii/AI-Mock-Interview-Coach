@@ -1,7 +1,10 @@
 
 from fastapi import APIRouter, UploadFile, File, HTTPException
 
-from backend.app.services.speech_to_text import transcribe_audio
+from backend.app.services.speech_to_text import (
+    transcribe_audio,
+    ENABLE_VOICE
+)
 
 
 router = APIRouter(
@@ -19,6 +22,14 @@ def transcribe_voice(
     """
 
     try:
+
+        # Check whether voice transcription is enabled.
+        if not ENABLE_VOICE:
+            raise HTTPException(
+                status_code=503,
+                detail="Voice transcription is currently unavailable on this deployment. Please use Text-Based Interview."
+            )
+
         audio_bytes = file.file.read()
 
         if not audio_bytes:

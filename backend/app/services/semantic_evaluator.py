@@ -1,10 +1,17 @@
 
-from sentence_transformers import SentenceTransformer
+from functools import lru_cache
 from sklearn.metrics.pairwise import cosine_similarity
 
 
-# Load the embedding model
-MODEL = SentenceTransformer("all-MiniLM-L6-v2")
+@lru_cache(maxsize=1)
+def get_embedding_model():
+    """
+    Load the Sentence Transformer model only when required.
+    Cache it so it loads only once per process.
+    """
+    from sentence_transformers import SentenceTransformer
+
+    return SentenceTransformer("all-MiniLM-L6-v2")
 
 
 def calculate_semantic_similarity(
@@ -18,17 +25,16 @@ def calculate_semantic_similarity(
     if not ideal_answer or not ideal_answer.strip():
         raise ValueError("Ideal answer cannot be empty.")
 
-    # Convert both answers into embeddings
-    embeddings = MODEL.encode([
+    model = get_embedding_model()
+
+    embeddings = model.encode([
         candidate_answer,
         ideal_answer
     ])
 
-    # Calculate cosine similarity
     similarity = cosine_similarity(
         [embeddings[0]],
         [embeddings[1]]
     )[0][0]
 
-    # Convert similarity into percentage
     return round(float(similarity) * 100, 2)
