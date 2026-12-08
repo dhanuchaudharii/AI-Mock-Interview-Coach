@@ -1,0 +1,19 @@
+fastapi
+uvicorn[standard]
+streamlit
+pydantic-settings
+python-dotenv
+httpx
+sqlalchemy
+requests
+PyMuPDF
+pymupdf
+python-multipart 
+# Data Analysis
+numpy
+pandas
+matplotlib
+seaborn
+
+# Machine Learning
+scikit-learn
