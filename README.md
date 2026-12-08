@@ -129,10 +129,28 @@ The project includes an experimental ML training and prediction pipeline. Model 
 - Improve deployment and scalability.
 - Add additional reporting and analytics features.
 
+## Application Screenshots
+
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
+
+### Resume Analyzer
+![Resume Analyzer](screenshots/resume-analyzer.png)
+
+### Start Interview
+![Start Interview](screenshots/start-interview.png)
+
+### Interview Results
+![Interview Results](screenshots/interview-results.png)
+
+### Performance Analytics
+![Performance Analytics](screenshots/analytics.png)
+
 ## Author
 
 **Dhananjay Chaudhari**
 
 GitHub: https://github.com/dhanuchaudharii
 
-LinkedIn: https://www.linkedin.com/in/dhanuchaudhari/
+LinkedIn: https://www.linkedin.com/in/dhanuchaudhari/ 
+
